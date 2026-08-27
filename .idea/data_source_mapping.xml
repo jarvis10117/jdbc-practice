@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="DataSourcePerFileMappings">
-    <file url="file://$PROJECT_DIR$/src/main/java/A.java" value="ed61a842-81bf-406a-989f-d419609ed917" />
+    <file url="file://$PROJECT_DIR$/src/main/java/ReadingColumns.java" value="ed61a842-81bf-406a-989f-d419609ed917" />
+    <file url="file://$PROJECT_DIR$/src/main/java/UsingStatements.java" value="ed61a842-81bf-406a-989f-d419609ed917" />
   </component>
 </project>
