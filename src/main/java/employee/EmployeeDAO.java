@@ -5,13 +5,14 @@ import java.util.List;
 
 public class EmployeeDAO {
 
-    private final String url = "jdbc:postgresql://localhost:5432/learning_db";
-    private final String user = "postgres";
-    private final String password = "10117";
-
-
     public Employee findById(int id) {
-        try (Connection conn = DriverManager.getConnection(url, user, password); PreparedStatement ps = conn.prepareStatement("select id, name, email, age, salary, department_id from employees where id = ?")) {
+        String sql = """
+                    select id, name, email, age, salary, department_id
+                    from employees
+                    where id = ?""";
+
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, id);
 
@@ -36,7 +37,7 @@ public class EmployeeDAO {
     public List<Employee> findAll(){
         List<Employee> employees = new ArrayList<>();
 
-        try(Connection conn = DriverManager.getConnection(url,user,password);
+        try(Connection conn = DatabaseConfig.getConnection();
             PreparedStatement ps = conn.prepareStatement("select id, name, email, age, salary, department_id from employees")) {
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -63,11 +64,10 @@ public class EmployeeDAO {
 
     }
 
-
     public Employee insert(Employee emp) {
         String sql = "INSERT INTO employees (name, email, age, salary,department_id) VALUES (?, ?, ?, ?,?) RETURNING id";
 
-        try (Connection conn = DriverManager.getConnection(url, user, password);
+        try (Connection conn = DatabaseConfig.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, emp.getName());
@@ -92,7 +92,7 @@ public class EmployeeDAO {
     public Employee update(Employee emp) {
         String sql = "UPDATE employees SET name = ?, email = ?, age = ?, salary = ?, department_id = ? WHERE id = ?";
 
-        try (Connection conn = DriverManager.getConnection(url, user, password);
+        try (Connection conn = DatabaseConfig.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, emp.getName());
@@ -119,7 +119,7 @@ public class EmployeeDAO {
                 FROM public.employees
                 WHERE id = ?;
                 """;
-        try(Connection conn = DriverManager.getConnection(url,user,password);
+        try(Connection conn = DatabaseConfig.getConnection();
             PreparedStatement ps = conn.prepareStatement(sql)){
 
             ps.setInt(1, emp.getId());
