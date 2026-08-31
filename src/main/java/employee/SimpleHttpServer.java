@@ -1,6 +1,7 @@
 package employee;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.InputStream;
@@ -8,7 +9,6 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Map;
 
 public class SimpleHttpServer {
     private static final EmployeeDAO dao = new EmployeeDAO();
@@ -21,94 +21,141 @@ public class SimpleHttpServer {
             try {
                 String method = exchange.getRequestMethod();
                 if ("GET".equals(method)) {
-                    // --- YOUR EXISTING GET LOGIC (Keep it exactly as it was) ---
+
                     List<Employee> employees = dao.findAll();
+
                     String jsonResponse = objectMapper.writeValueAsString(employees);
-                    exchange.getResponseHeaders().set("Content-Type", "application/json");
-                    exchange.sendResponseHeaders(200, jsonResponse.getBytes().length);
-                    OutputStream os = exchange.getResponseBody();
-                    os.write(jsonResponse.getBytes());
-                    os.close();
+                    sendResponse(exchange,200,jsonResponse);
+
                 }
                 else if ("POST".equals(method)) {
-                    // --- NEW POST LOGIC (Pay attention) ---
 
-                    // 1. Read the request body
                     InputStream is = exchange.getRequestBody();
                     String body = new String(is.readAllBytes(), StandardCharsets.UTF_8);
                     is.close();
 
-                    // 2. Parse JSON into a Map (since we don't have an ID yet)
-                    @SuppressWarnings("unchecked")
-                    java.util.Map<String, Object> jsonMap = objectMapper.readValue(body, java.util.Map.class);
-
-                    // 3. Extract fields. If they are missing, throw an error.
-                    String name = (String) jsonMap.get("name");
-                    String email = (String) jsonMap.get("email");
-                    int age = (int) jsonMap.get("age");
-                    int salary = (int) jsonMap.get("salary");
-                    int departmentId = (int) jsonMap.get("departmentId");
-
-                    // 4. Basic validation (You are a backend dev now. Validate inputs.)
-                    if (name == null || email == null || age <= 0 || salary <= 0) {
-                        exchange.getResponseHeaders().set("Content-Type", "application/json");
-                        String error = "{\"error\": \"Missing or invalid fields (name, email, age, salary required)\"}";
-                        exchange.sendResponseHeaders(400, error.getBytes().length);
-                        OutputStream os = exchange.getResponseBody();
-                        os.write(error.getBytes());
-                        os.close();
+                    EmployeeDto dto;
+                    try {
+                        dto = objectMapper.readValue(body, EmployeeDto.class);
+                    } catch (Exception e) {
+                        sendResponse(exchange, 400, "{\"error\": \"Malformed JSON or invalid data types\"}");
                         return;
                     }
 
-                    // 5. Insert into DB
-                    Employee newEmp = new Employee(0, name, email, age, salary, departmentId);
-                    Employee saved = dao.insert(newEmp);
+                    if (dto.getName() == null || dto.getName().isBlank() ||
+                            dto.getEmail() == null || dto.getEmail().isBlank() ||
+                            dto.getAge() == null || dto.getAge() <= 0 ||
+                            dto.getSalary() == null || dto.getSalary() <= 0) {
+                        sendResponse(exchange, 400, "{\"error\": \"Missing or invalid required fields\"}");
+                        return;
+                    }
 
-                    // 6. Return 201 Created with the saved employee
+                    Employee newEmp = new Employee(
+                            0,
+                            dto.getName(),
+                            dto.getEmail(),
+                            dto.getAge(),
+                            dto.getSalary(),
+                            dto.getDepartmentId()
+                    );
+                    Employee saved = dao.insert(newEmp);
                     String jsonResponse = objectMapper.writeValueAsString(saved);
-                    exchange.getResponseHeaders().set("Content-Type", "application/json");
-                    exchange.sendResponseHeaders(201, jsonResponse.getBytes().length);
-                    OutputStream os = exchange.getResponseBody();
-                    os.write(jsonResponse.getBytes());
-                    os.close();
+                    sendResponse(exchange,201,jsonResponse);
                 }
-               else if ("PUT".equals(method)) {
-                   int uriId;
-                   try {
+                else if ("PUT".equals(method)) {
+                    int uriId;
+                    try {
                        String[] uri =  exchange.getRequestURI().getPath().split("/");
                        uriId =  Integer.parseInt(uri[uri.length-1]);
-                   }catch (Exception e){
-
-                   }
-
+                    } catch (Exception e){
+                        String error = "{\"error\": \"Invalid or missing numeric ID in URI path\"}";
+                        sendResponse(exchange, 400, error);
+                        return;
+                    }
 
                     byte[] bodyBytes = exchange.getRequestBody().readAllBytes();
-                    String jsonRequest = new String(bodyBytes);
-                    System.out.println("jsonRequest = " + jsonRequest);
-               }
-                else {
+                    EmployeeDto dto;
+                    try {
+                        dto = objectMapper.readValue(bodyBytes, EmployeeDto.class);
+                    } catch (Exception e) {
+                        sendResponse(exchange, 400, "{\"error\": \"Malformed JSON or invalid data types\"}");
+                        return;
+                    }
 
+                    if (dto.getName() == null || dto.getName().isBlank() ||
+                            dto.getEmail() == null || dto.getEmail().isBlank() ||
+                            dto.getAge() == null || dto.getAge() <= 0 ||
+                            dto.getSalary() == null || dto.getSalary() <= 0) {
+                        sendResponse(exchange, 400, "{\"error\": \"Missing or invalid required fields\"}");
+                        return;
+                    }
+
+                    if (dto.getId() != null && !dto.getId().equals(uriId)) {
+                        sendResponse(exchange, 400, "{\"error\": \"Payload ID does not match URI ID\"}");
+                        return;
+                    }
+
+                    Employee newEmp = new Employee(
+                            dto.getId(),
+                            dto.getName(),
+                            dto.getEmail(),
+                            dto.getAge(),
+                            dto.getSalary(),
+                            dto.getDepartmentId()
+                    );
+                    Employee saved = dao.update(newEmp);
+                    String jsonResponse = objectMapper.writeValueAsString(saved);
+                    sendResponse(exchange,200,jsonResponse);
+                } else if ("DELETE".equals(method)) {
+                    int uriId;
+                    try {
+                        String[] uri =  exchange.getRequestURI().getPath().split("/");
+                        uriId =  Integer.parseInt(uri[uri.length-1]);
+                    } catch (Exception e){
+                        String error = "{\"error\": \"Invalid or missing numeric ID in URI path\"}";
+                        sendResponse(exchange, 400, error);
+                        return;
+                    }
+
+                    Employee saved = dao.findById(uriId);
+                    if (saved == null){
+                        sendResponse(exchange,404,"{\"error\": \"Not Found\"}");
+                    }
+                    else{
+                        boolean isDeleted = dao.delete(uriId);
+                        if (isDeleted){
+                            exchange.getResponseHeaders().set("Content-Type", "application/json");
+                            exchange.sendResponseHeaders(204, -1);  // -1 means NO body
+                            try (OutputStream os = exchange.getResponseBody()) {
+                                os.close(); // Must close, even with empty body
+                            }
+                        }
+                        else {
+                            String error = "{\"error\": \"Internal Server Error }";
+                            sendResponse(exchange, 500, error);
+                        }
+                    }
+                } else {
                     exchange.sendResponseHeaders(405, -1); // Method Not Allowed
                 }
             } catch (Exception e) {
                 e.printStackTrace();
                 String error = "{\"error\": \"Internal Server Error: " + e.getMessage() + "\"}";
-                try {
-                    exchange.getResponseHeaders().set("Content-Type", "application/json");
-                    exchange.sendResponseHeaders(500, error.getBytes().length);
-                    OutputStream os = exchange.getResponseBody();
-                    os.write(error.getBytes());
-                    os.close();
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                }
+                sendResponse(exchange, 500, error);
             }
         });
         server.setExecutor(null); // Use default executor
         server.start();
 
         System.out.println("🚀 Server is running on http://localhost:8080/employees");
-        System.out.println("Press Ctrl+C to stop.");
+    }
+    private static void sendResponse(HttpExchange exchange, int statusCode, String responseBody) throws IOException {
+        byte[] bytes = responseBody.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", "application/json");
+        exchange.sendResponseHeaders(statusCode, bytes.length);
+        try (OutputStream os = exchange.getResponseBody()) {
+            os.write(bytes);
+        }
     }
 
 }
