@@ -5,12 +5,9 @@ public class Employee {
     private int id;
     private String name;
     private String email;
-    private int age;
-    private int salary;
-    private int departmentId;
-
-    private boolean isDeleted = false;
-
+    private Integer age;
+    private Integer salary;
+    private Integer departmentId;
 
     public Employee(int userId, String name, String email, int age, int salary, int departmentId) {
         this.id = userId;
@@ -20,11 +17,12 @@ public class Employee {
         this.salary = salary;
         this.departmentId = departmentId;
     }
+    public Employee() {
+    }
 
     public int getId() {
         return id;
     }
-
     public void setId(int id) {
         this.id = id;
     }
@@ -32,7 +30,6 @@ public class Employee {
     public String getName() {
         return name;
     }
-
     public void setName(String name) {
         this.name = name;
     }
@@ -40,7 +37,6 @@ public class Employee {
     public String getEmail() {
         return email;
     }
-
     public void setEmail(String email) {
         this.email = email;
     }
@@ -48,7 +44,6 @@ public class Employee {
     public int getAge() {
         return age;
     }
-
     public void setAge(int age) {
         this.age = age;
     }
@@ -56,7 +51,6 @@ public class Employee {
     public int getSalary() {
         return salary;
     }
-
     public void setSalary(int salary) {
         this.salary = salary;
     }
@@ -68,11 +62,5 @@ public class Employee {
         this.departmentId = departmentId;
     }
 
-    public boolean isDeleted() {
-        return isDeleted;
-    }
 
-    public void setDeleted(boolean deleted) {
-        isDeleted = deleted;
-    }
 }

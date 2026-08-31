@@ -30,8 +30,10 @@ public class MainApplication {
 
         // 5. Test DELETE
         System.out.println("\n--- Testing DELETE ---");
-        dao.delete(saved); // I know this signature is stupid. But it's what you wrote, so test it.
-        System.out.println("✅ Deleted employee with ID: " + saved.getId());
+        boolean wasDeleted = dao.delete(saved.getId());
+        System.out.println(wasDeleted ? "✅ Deleted employee with ID: " + saved.getId()
+                : "❌ Delete failed, no employee with that ID");
+
 
         // 6. Verify deletion
         Employee deletedCheck = dao.findById(saved.getId());

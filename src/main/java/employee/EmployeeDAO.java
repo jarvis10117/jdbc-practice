@@ -113,24 +113,14 @@ public class EmployeeDAO {
         }
     }
 
-    public void delete(Employee emp){
-        String sql = """
-                DELETE
-                FROM public.employees
-                WHERE id = ?;
-                """;
-        try(Connection conn = DatabaseConfig.getConnection();
-            PreparedStatement ps = conn.prepareStatement(sql)){
-
-            ps.setInt(1, emp.getId());
-
-             if(0 < ps.executeUpdate()){
-                 emp.setDeleted(true);
-             }
-
+    public boolean delete(int id) {
+        String sql = "DELETE FROM public.employees WHERE id = ?";
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             throw new RuntimeException("Error deleting employee", e);
         }
-
     }
 }
