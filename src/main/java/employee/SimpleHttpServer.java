@@ -95,17 +95,22 @@ public class SimpleHttpServer {
                         return;
                     }
 
-                    Employee newEmp = new Employee(
-                            dto.getId(),
-                            dto.getName(),
-                            dto.getEmail(),
-                            dto.getAge(),
-                            dto.getSalary(),
-                            dto.getDepartmentId()
-                    );
-                    Employee saved = dao.update(newEmp);
-                    String jsonResponse = objectMapper.writeValueAsString(saved);
-                    sendResponse(exchange,200,jsonResponse);
+
+                    Employee existing = dao.findById(uriId);
+                    if (existing == null) {
+                        sendResponse(exchange, 404, "{\"error\": \"Employee with ID " + uriId + " not found\"}");
+                        return;
+                    }
+
+                    existing.setName(dto.getName());
+                    existing.setEmail(dto.getEmail());
+                    existing.setAge(dto.getAge());
+                    existing.setSalary(dto.getSalary());
+                    existing.setDepartmentId(dto.getDepartmentId());
+
+                    Employee updated = dao.update(existing);
+                    String jsonResponse = objectMapper.writeValueAsString(updated);
+                    sendResponse(exchange, 200, jsonResponse);
                 } else if ("DELETE".equals(method)) {
                     int uriId;
                     try {
